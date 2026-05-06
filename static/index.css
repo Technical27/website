@@ -32,14 +32,20 @@ h2 {
   background: inherit;
 }
 
-#fun-list {
+#bottom-float {
   font-size: 0.8em;
   position: fixed;
   bottom: 1rem;
   left: 2rem;
   z-index: -99;
   color: gray;
-  width: calc(100vw - 4rem);
+  width: calc(100vw - 2rem);
+  display: inline flex;
+  flex-flow: row wrap;
+}
+
+#list-float {
+  margin-right: 2rem;
 }
 
 html {
@@ -106,11 +112,15 @@ html, body {
     padding: 0 3rem 1.5rem 3rem;
   }
 
-  #fun-list {
+  #bottom-float {
     font-size: 1rem;
     bottom: 1.5rem;
     left: 3rem;
-    width: calc(100vw - 6rem);
+    width: calc(100vw - 3rem);
+  }
+
+  #list-float {
+    margin-right: 3rem;
   }
 }
 
@@ -130,10 +140,14 @@ html, body {
     padding: 0 4rem 2rem 4rem;
   }
 
-  #fun-list {
+  #bottom-float {
     font-size: 1rem;
     bottom: 2rem;
     left: 4rem;
-    width: calc(100vw - 8rem);
+    width: calc(100vw - 4rem);
+  }
+
+  #list-float {
+    margin-right: 4rem;
   }
 }

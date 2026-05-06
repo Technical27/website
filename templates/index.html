@@ -25,7 +25,10 @@
         <li><span id="link5"></span> <a href="/art"></a></li>
       </ul>
     </div>
-    <span id="fun-list"><span>
+    <div id="bottom-float">
+      <span id="list-float"></span>
+      <span id="title-float">MSG: {{ title }}</span>
+    </div>
     <script>const messages = {{ messages | json | safe }};</script>
     <script src="https://cdn.jsdelivr.net/npm/luxon@3.7.2/build/global/luxon.min.js"></script>
     <script src="/static/index.js"></script>

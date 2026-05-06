@@ -11,7 +11,7 @@ const para = document.getElementById("para");
 const links = [["GOTO", document.getElementById("link1")], ["JMP", document.getElementById("link2")],
 ["window.location.href =", document.getElementById("link3")], ["wget", document.getElementById("link4")], ["curl", document.getElementById("link5")]];
 
-const list = document.getElementById("fun-list");
+const list = document.getElementById("list-float");
 const local = luxon.DateTime.now();
 
 // Indonesia and the Philippines both have distintive timezones, but for some stupid reason,
@@ -46,7 +46,7 @@ if (local.offset % 60 !== 0) {
 }
 
 if (local.hour > 2 && local.hour < 6) {
-  messages.push("SLP");
+  messages.push("TODO=SLP");
 }
 
 const genChar = () => {
@@ -54,7 +54,7 @@ const genChar = () => {
   return chars.charAt(Math.random() * chars.length);
 }
 
-list.innerText = 'STATUS: ' + messages.join(', ')
+list.innerText = 'STATUS: ' + messages.join(', ');
 
 const decText = (el, text, idx) => {
   let b = [];

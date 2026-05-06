@@ -84,7 +84,7 @@ impl AppState {
 #[template(path = "index.html")]
 struct RootTemplate<'a> {
     title: &'a str,
-    messages: &'a [&'a str],
+    messages: Vec<String>,
 }
 
 #[derive(Template)]
@@ -336,6 +336,9 @@ const MOTD: &[&str] = &[
     "ANYWHERE BUT OHIO",
     // ISO film speed is a combo of ASA and DIN but most just leave the DIN part out
     "ISO = ASA/DIN",
+    "ranch",
+    "I HATE COMCAST CORPORATION",
+    ".tar.zstd",
 ];
 
 fn motd() -> Result<&'static str, HtmlError> {
@@ -390,19 +393,18 @@ fn render_template(template: &impl Template) -> HtmlTemplate {
 
 async fn root(src: Extension<IpAddr>) -> HtmlTemplate {
     let mut msgs = Vec::new();
-    if src.is_ipv6() {
-        msgs.push("IPv6");
-    } else {
-        msgs.push("IPv4");
-    }
+
+    msgs.push(format!("IP={}", if src.is_ipv6() { "6" } else { "4" }));
 
     if rand::rng().random_ratio(1, 20) {
-        msgs.push("info at /i/am/very/smart");
+        msgs.push("APPEND=/i/am/very/smart".to_string());
     }
+
+    msgs.push(format!("SRC={}", chrono::Local::now().format("%Y-%m-%dT%H:%M:%S%:z")));
 
     render_template(&RootTemplate {
         title: motd()?,
-        messages: &msgs
+        messages: msgs
     })
 }
 
