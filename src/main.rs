@@ -29,18 +29,40 @@ use anyhow::{Context, Result};
 use tracing::{Level, error, trace, warn};
 use tracing_subscriber::FmtSubscriber;
 
+use serde::Deserialize;
+
 use jail::JailFuture;
 
 pub struct AppState {
     last_change: Mutex<Instant>,
     cur_file: AtomicUsize,
     filenames: Vec<PathBuf>,
+    motd: Vec<String>,
 }
 
 #[derive(Clone)]
 pub struct AppConfig {
     host: String,
     rpoxy: bool,
+}
+
+#[derive(Deserialize)]
+pub struct GeneralConfig {
+    log_level: String,
+    host: String,
+    bind_address: String,
+    rpoxy: bool
+}
+
+#[derive(Deserialize)]
+pub struct WebsiteConfig {
+    motd: Vec<String>
+}
+
+#[derive(Deserialize)]
+pub struct ConfigFile {
+    general: GeneralConfig,
+    website: WebsiteConfig
 }
 
 impl AppState {
@@ -78,278 +100,58 @@ impl AppState {
 
         self.filenames.get(self.cur_file.load(Ordering::SeqCst))
     }
+
+    pub fn get_motd(&self) -> Option<String> {
+        // match MOTD.iter().choose(&mut rand::rng()) {
+        //     Some(m) => Ok(m),
+        //     None => Err(HtmlError::Template),
+        // }
+        self.motd.iter().choose(&mut rand::rng()).map(|x| x.clone())
+    }
 }
 
 #[derive(Template)]
 #[template(path = "index.html")]
-struct RootTemplate<'a> {
-    title: &'a str,
+struct RootTemplate {
+    title: String,
     messages: Vec<String>,
 }
 
 #[derive(Template)]
 #[template(path = "about.html")]
-struct AboutTemplate<'a> {
-    title: &'a str,
+struct AboutTemplate {
+    title: String,
 }
 
 #[derive(Template)]
 #[template(path = "art.html")]
-struct ArtTemplate<'a> {
-    title: &'a str,
+struct ArtTemplate {
+    title: String,
 }
 
 #[derive(Template)]
 #[template(path = "smart.html")]
-struct SmartTemplate<'a> {
-    title: &'a str,
+struct SmartTemplate {
+    title: String,
 }
 
 #[derive(Template)]
 #[template(path = "contact.html")]
-struct ContactTemplate<'a> {
-    title: &'a str,
+struct ContactTemplate {
+    title: String,
 }
 
-// TODO: move this out of main
-const MOTD: &[&str] = &[
-    // ASCII AAAA in hexadecimal
-    "0x41414141",
-    // funny ibm bios error from clab retro video
-    "48/00/1980",
-    // personal ;)
-    "21522",
-    "5555",
-    // unix time epoch
-    "1970-01-01",
-    // hp48 max real
-    "9.99999999999E499",
-    // some digits of pi
-    "3.14159265",
-    // kerbal green
-    "0xbada55",
-    // funny word/numbers
-    "0xcafebabe",
-    "8008135",
-    "67",
-    // x86 asm interrupt instruction
-    "int3",
-    // frequency of an A above middle C
-    "440hz",
-    // camera aperture
-    "f/4",
-    "SWING!",
-    "WHO THE FUCK IS OCTAVE",
-    // BMW engine
-    "N52",
-    "48kHz/24bit",
-    "mls",
-    "LO SIENTO",
-    "WILSON",
-    "so i went to the coinstar",
-    "it didn't have any coins",
-    "slam storage",
-    "batabatabatabatabatabatabatabatabatabatabatabatabatabatabatabatabatabatabatabata",
-    "tch... newgens...",
-    "jamie paige is mid af",
-    "all caps or no caps",
-    // Marco Reps Fluke 8508A repair
-    "-8.892098 kohm",
-    "MUSTARRRRRDDDDD",
-    "undefined",
-    "Segmentation fault",
-    // Marco Reps HP3458A repairathon
-    "TEMP('C) -1583.1",
-    "hello james. yes, YOU🫵",
-    "Shit man, this beat league is fucked.",
-    "let mut suvi: u64 = 0;",
-    "143",
-    "iPod mini",
-    "HP 48G+",
-    "E90",
-    "4117537",
-    "Half-Life: 4",
-    "HAMMOOOONNNDDDD",
-    "YOU'VE REVERSED INTO THE SPORTS LORRY",
-    "2240620",
-    "You're Unbeatable!",
-    "vivid/stasis",
-    "AAAAHHHHHHH I NEEEEEED A MEDIC BAG",
-    "e^(pi * i) = -1",
-    "30040",
-    "M539",
-    "FULL BRIDGE RECTIFIER",
-    "🤼‍♀️",
-    "I'm Quaving",
-    "all hail boobs and beating off",
-    "i'm so fucking TIIIIIRED",
-    // memorized
-    "eating is living",
-    "you say the lines",
-    "the syllables",
-    "got it memorized so i can make it stop",
-    "rest up! god im tired",
-    // INVISIBLE
-    "When you can't even say my name",
-    "Finished `dev` profile [unoptimized + debuginfo] targets(s) in 0.69s",
-    "Hey you, you're finally awake",
-    "George Washington",
-    "ZIG SILAS",
-    "steamdeck",
-    "calc is short for calculator",
-    "titanfall was the best shooter",
-    "the LEGO movie is amazing",
-    "huge boob",
-    "octave",
-    "breast is good",
-    "man door hand hook car door",
-    "Stealy Wheely Automobiley",
-    "One day you will be dead.",
-    // Deep Rock Galactic
-    "ROCK AND STONE",
-    "WE'RE RICH",
-    // Easy Delivery Company
-    "Have an Easy day!",
-    "A HIDEO KOJIMA PRODUCTION",
-    "3 babies 1 minivan",
-    "You just lost the game.",
-    "CorrectHorseBatteryStaple",
-    "The 15th Standard",
-    // Japanese Symbol for Beginner.
-    "🔰",
-    // UNBEATABLE arcade titles
-    "god dammed tired.",
-    "memorizer",
-    "featuring",
-    // famous
-    "DOOR STUCK DOOR STUCK",
-    "PLEASE I BEG YOU",
-    "PERFECT+31",
-    "wiggle your fingers, jam the keys",
-    "::<>",
-    "5/8in",
-    "K-POP!",
-    "21",
-    "how to quit vim?",
-    "SCSI",
-    "FORK FOUND IN KITCHEN",
-    // famous CoD lines
-    "THE NUMBERS MASON",
-    "WHAT DO THEY MEAN",
-    "Press F to Pay Respects",
-    "Soap, what the hell kinda name is Soap?",
-    "Turbofish",
-    "Wayland is great",
-    // VIN WMIs for BMW
-    "WBA",
-    "WBS",
-    "3MW",
-    "5UM",
-    "4US",
-    "KWebsiteTitle",
-    "Kandalf",
-    "KDE is amazing",
-    "Sway rocks",
-    "Gentoo",
-    "eselect news read",
-    "cargo run --release",
-    "i also have to look up song lyrics",
-    "take backwards crowbar of the right",
-    "how to use git tutorial 2026 working",
-    // ava
-    "ava",
-    // amazing mobile game ad
-    "TheLegend27",
-    "rating up! +0.000",
-    // i wrote this before even making it to chapter 6 or doing encore
-    "the best ragebait is vivid/stasis",
-    // car tires are measured in such a dumb way
-    "255/35R18",
-    "hi bramble",
-    // RFC april fools joke
-    "HTCPCP",
-    "HTCPCP-TEA",
-    "quabubu",
-    "beepo",
-    "LETS GO GAMBLING",
-    "99% of gamblers quit before the god run",
-    "what if jfk shot back",
-    "judge judy and executioner",
-    "women🔥",
-    // common one
-    "crazy, i was crazy once",
-    "they locked me in a room",
-    "a rubber room with rats",
-    "the rats made me crazy",
-    // common one with changed text
-    "quazy, i was quazy once",
-    "they locked me in a room",
-    "a room with quaverlings",
-    "the quaverlings made me quazy",
-    // UNBEATABLE is
-    "Quaver",
-    "Beat",
-    "Treble",
-    "Clef",
-    "Rest",
-    "and YOU",
-    // some classics
-    "SOI SOI SOI SOI",
-    "nyancat",
-    "man this audio is shit",
-    "six seven",
-    "im a dog meow meow",
-    "🧲",
-    "painting with dirt",
-    "c418 - sweden",
-    "Battle Tapes",
-    // usedcvnt
-    "the world doesn't care",
-    "carbon fiber towels",
-    "LIQUIMOLY",
-    "window.location.href = \"/i/am/very/smart\"",
-    "its some good schiit",
-    // cd quality is damn good
-    "44.1kHz/16bit is peak audio",
-    // re-tuned
-    "when i lose my mind",
-    "will you help me find it",
-    "or will you leave me to rot",
-    // famous song
-    "you know the rules",
-    "and so do i",
-    "never gonna give you up",
-    // shhh
-    "/i/am/very/smart",
-    "Prepare for Titanfall",
-    "dt770s are amazing",
-    "RS-232",
-    "its actually DE-9 and DB-25",
-    "pipewire is magic",
-    // Where Wayland got its name
-    "Wayland, Massachusetts",
-    // BMW engine
-    "S65B40",
-    "S62B50",
-    // Ohio
-    "Ohio",
-    "ANYWHERE BUT OHIO",
-    // ISO film speed is a combo of ASA and DIN but most just leave the DIN part out
-    "ISO = ASA/DIN",
-    "ranch",
-    "I HATE COMCAST CORPORATION",
-    ".tar.zstd",
-];
-
-fn motd() -> Result<&'static str, HtmlError> {
+fn motd(state: Arc<AppState>) -> Result<String, HtmlError> {
     // match MOTD.iter().choose(&mut rand::rng()) {
     //     Some(m) => Ok(m),
     //     None => Err(HtmlError::Template),
     // }
-    match MOTD.iter().choose(&mut rand::rng()) {
-        Some(m) => Ok(m),
-        None => Err(HtmlError::Internal),
-    }
+    //
+    state.get_motd().ok_or(HtmlError::Internal)
+    // match state.get_motd() {
+    //     Some(m) => Ok(m),
+    //     None => Err(HtmlError::Internal),
+    // }
 }
 
 enum HtmlError {
@@ -391,7 +193,7 @@ fn render_template(template: &impl Template) -> HtmlTemplate {
     template.render().map(Html).map_err(|_| HtmlError::Template)
 }
 
-async fn root(src: Extension<IpAddr>) -> HtmlTemplate {
+async fn root(src: Extension<IpAddr>, State(state): State<Arc<AppState>>) -> HtmlTemplate {
     let mut msgs = Vec::new();
 
     msgs.push(format!("IP={}", if src.is_ipv6() { "6" } else { "4" }));
@@ -403,25 +205,25 @@ async fn root(src: Extension<IpAddr>) -> HtmlTemplate {
     msgs.push(format!("SRC={}", chrono::Local::now().format("%Y-%m-%dT%H:%M:%S%:z")));
 
     render_template(&RootTemplate {
-        title: motd()?,
+        title: motd(state)?,
         messages: msgs
     })
 }
 
-async fn about() -> HtmlTemplate {
-    render_template(&AboutTemplate { title: motd()? })
+async fn about(State(state): State<Arc<AppState>>) -> HtmlTemplate {
+    render_template(&AboutTemplate { title: motd(state)? })
 }
 
-async fn art() -> HtmlTemplate {
-    render_template(&ArtTemplate { title: motd()? })
+async fn art(State(state): State<Arc<AppState>>) -> HtmlTemplate {
+    render_template(&ArtTemplate { title: motd(state)? })
 }
 
-async fn car() -> Result<String, HtmlError> {
-    Ok(motd()?.to_owned() + "\nunder construction, just use the back button")
+async fn car(State(state): State<Arc<AppState>>) -> Result<String, HtmlError> {
+    Ok(motd(state)?.to_owned() + "\nunder construction, just use the back button")
 }
 
-async fn contact() -> HtmlTemplate {
-    render_template(&ContactTemplate { title: motd()? })
+async fn contact(State(state): State<Arc<AppState>>) -> HtmlTemplate {
+    render_template(&ContactTemplate { title: motd(state)? })
 }
 
 // returns information about the matrix homeserver to any client
@@ -438,8 +240,8 @@ async fn robots() -> &'static str {
     "# if robot: beep boop beep beep boop\n# if human: hello there, please leave this is not your domain\nUser-agent: *\nDisallow: /\n"
 }
 
-async fn idiot() -> HtmlTemplate {
-    render_template(&SmartTemplate { title: motd()? })
+async fn idiot(State(state): State<Arc<AppState>>) -> HtmlTemplate {
+    render_template(&SmartTemplate { title: motd(state)? })
 }
 
 fn read_dir() -> std::io::Result<Vec<PathBuf>> {
@@ -448,7 +250,14 @@ fn read_dir() -> std::io::Result<Vec<PathBuf>> {
         .collect()
 }
 
-fn init_state() -> Result<Arc<AppState>> {
+fn read_config_file() -> Result<ConfigFile> {
+
+    let config: ConfigFile = toml::from_slice(&std::fs::read("config.toml")?)?;
+
+    Ok(config)
+}
+
+fn init_state(motd: Vec<String>) -> Result<Arc<AppState>> {
     let files = read_dir()?;
     let len = files.len();
 
@@ -463,13 +272,14 @@ fn init_state() -> Result<Arc<AppState>> {
         cur_file: AtomicUsize::new(idx),
         last_change: Mutex::new(Instant::now()),
         filenames: files,
+        motd,
     }))
 }
 
-fn init_config() -> Result<AppConfig> {
+fn init_config(config: GeneralConfig) -> Result<AppConfig> {
     Ok(AppConfig {
-        host: env::var("WEBSITE_HOST").context("failed to get WEBSITE_HOST")?,
-        rpoxy: env::var_os("WEBSITE_RPROXY").is_some(),
+        host: config.host,
+        rpoxy: config.rpoxy,
     })
 }
 
@@ -486,12 +296,12 @@ async fn jail(state: State<Arc<AppState>>, req: Request) -> Response {
 
 #[derive(Template)]
 #[template(path = "blog.html")]
-struct BlogTemplate<'a> {
-    motd: &'a str,
+struct BlogTemplate {
+    motd: String,
     markdown: String,
 }
 
-async fn blog_render(Path(mut md_path): Path<std::path::PathBuf>) -> HtmlTemplate {
+async fn blog_render(Path(mut md_path): Path<std::path::PathBuf>, State(state): State<Arc<AppState>>) -> HtmlTemplate {
     // XXX: check if this actually could be possible
     if md_path.is_absolute() {
         return Err(HtmlError::Internal);
@@ -509,29 +319,35 @@ async fn blog_render(Path(mut md_path): Path<std::path::PathBuf>) -> HtmlTemplat
         .map_err(HtmlError::File)?;
 
     render_template(&BlogTemplate {
-        motd: motd()?,
+        motd: motd(state)?,
         markdown: ferromark::to_html(&md_file),
     })
 }
 
-async fn blog_render_index() -> HtmlTemplate {
-    blog_render(Path(PathBuf::from("index.md"))).await
+async fn blog_render_index(State(state): State<Arc<AppState>>) -> HtmlTemplate {
+    blog_render(Path(PathBuf::from("index.md")), State(state)).await
 }
 
 #[tokio::main]
 async fn main() -> Result<()> {
     dotenvy::dotenv()?;
+    
+    let cfg = read_config_file()?;
 
-    let level = env::var("WEBSITE_LOG_LEVEL")
-        .context("failed to get env WEBSITE_LOG_LEVEL")
-        .and_then(|x| Level::from_str(&x).context("failed to parse WEBSITE_LOG_LEVEL"))
-        .unwrap_or(Level::INFO);
+    // let level = env::var("WEBSITE_LOG_LEVEL")
+    //     .context("failed to get env WEBSITE_LOG_LEVEL")
+    //     .and_then(|x| Level::from_str(&x).context("failed to parse WEBSITE_LOG_LEVEL"))
+    //     .unwrap_or(Level::INFO);
+    //
+    let level = Level::from_str(&cfg.general.log_level).unwrap_or(Level::INFO);
 
     let subscriber = FmtSubscriber::builder().with_max_level(level).finish();
     tracing::subscriber::set_global_default(subscriber)?;
+    let listen_addr = cfg.general.bind_address.clone();
 
-    let state = init_state()?;
-    let config = init_config()?;
+
+    let state = init_state(cfg.website.motd)?;
+    let config = init_config(cfg.general)?;
 
     let app = Router::new()
         .route("/", get(root))
@@ -556,10 +372,9 @@ async fn main() -> Result<()> {
         ))
         // Both manual jail, and the layer internally set no-store
         .route("/jail", get(jail))
-        .layer(host::HostCheckLayer::new(state.clone(), config))
+        .layer(host::HostCheckLayer::new(state.clone(), config.clone()))
         .with_state(state);
 
-    let listen_addr = env::var("WEBSITE_BIND_ADDR").context("failed to read WEBSITE_BIND_ADDR")?;
 
     let listener = tokio::net::TcpListener::bind(listen_addr).await?;
 

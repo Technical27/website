@@ -104,6 +104,10 @@ const decLoop = () => {
     }, 60);
   } else {
     done = true;
+    setTimeout(() => {
+      para.innerText = para.innerText.substring(0, para.innerText.length - 1);
+      para.innerHTML += "<a href=\"/jail\">.</a>";
+    }, Math.random() * 3000);
   }
 };
 

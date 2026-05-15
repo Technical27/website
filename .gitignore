@@ -10,3 +10,4 @@
 # shhh
 .well-known
 .env
+config.toml
