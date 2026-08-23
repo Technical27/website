@@ -12,10 +12,9 @@ h2 {
   letter-spacing: 0;
   background: inherit;
 }
-#para {
+#para, #blog-cmd {
   font-size: 0.8em;
   padding: 0.5rem 2rem;
-  white-space: nowrap;
   background: inherit;
 }
 #box {
@@ -26,7 +25,7 @@ h2 {
   color: #d6d8d6;
   background: inherit;
 }
-#links {
+.links {
   font-size: 0.8em;
   padding: 0.5rem 2rem;
   background: inherit;
@@ -87,17 +86,17 @@ html, body {
 }
 
 @media (pointer: coarse) and (max-width: 800px) {
-  #links > li {
+  .links > li {
     padding: 0.2rem 0;
   }
 
-  #links {
+  .links {
     font-size: 1em;
   }
 }
 
 @media (min-width: 1100px) and (max-height: 800px) {
-  #para, #links {
+  #para, #blog-cmd, .links {
     font-size: 1em;
     padding: 0.8rem 3rem;
   }
@@ -125,7 +124,7 @@ html, body {
 }
 
 @media (min-width: 800px) and (min-height: 800px) {
-  #para, #links {
+  #para, #blog-cmd, .links {
     font-size: 1.2em;
     padding: 1rem 4rem;
   }

@@ -51,18 +51,18 @@ pub struct GeneralConfig {
     log_level: String,
     host: String,
     bind_address: String,
-    rpoxy: bool
+    rpoxy: bool,
 }
 
 #[derive(Deserialize)]
 pub struct WebsiteConfig {
-    motd: Vec<String>
+    motd: Vec<String>,
 }
 
 #[derive(Deserialize)]
 pub struct ConfigFile {
     general: GeneralConfig,
-    website: WebsiteConfig
+    website: WebsiteConfig,
 }
 
 impl AppState {
@@ -120,12 +120,6 @@ struct RootTemplate {
 #[derive(Template)]
 #[template(path = "about.html")]
 struct AboutTemplate {
-    title: String,
-}
-
-#[derive(Template)]
-#[template(path = "art.html")]
-struct ArtTemplate {
     title: String,
 }
 
@@ -202,28 +196,27 @@ async fn root(src: Extension<IpAddr>, State(state): State<Arc<AppState>>) -> Htm
         msgs.push("APPEND=/i/am/very/smart".to_string());
     }
 
-    msgs.push(format!("SRC={}", chrono::Local::now().format("%Y-%m-%dT%H:%M:%S%:z")));
+    msgs.push(format!(
+        "SRC={}",
+        chrono::Local::now().format("%Y-%m-%dT%H:%M:%S%:z")
+    ));
 
     render_template(&RootTemplate {
         title: motd(state)?,
-        messages: msgs
+        messages: msgs,
     })
 }
 
 async fn about(State(state): State<Arc<AppState>>) -> HtmlTemplate {
-    render_template(&AboutTemplate { title: motd(state)? })
-}
-
-async fn art(State(state): State<Arc<AppState>>) -> HtmlTemplate {
-    render_template(&ArtTemplate { title: motd(state)? })
-}
-
-async fn car(State(state): State<Arc<AppState>>) -> Result<String, HtmlError> {
-    Ok(motd(state)?.to_owned() + "\nunder construction, just use the back button")
+    render_template(&AboutTemplate {
+        title: motd(state)?,
+    })
 }
 
 async fn contact(State(state): State<Arc<AppState>>) -> HtmlTemplate {
-    render_template(&ContactTemplate { title: motd(state)? })
+    render_template(&ContactTemplate {
+        title: motd(state)?,
+    })
 }
 
 // returns information about the matrix homeserver to any client
@@ -241,7 +234,9 @@ async fn robots() -> &'static str {
 }
 
 async fn idiot(State(state): State<Arc<AppState>>) -> HtmlTemplate {
-    render_template(&SmartTemplate { title: motd(state)? })
+    render_template(&SmartTemplate {
+        title: motd(state)?,
+    })
 }
 
 fn read_dir() -> std::io::Result<Vec<PathBuf>> {
@@ -251,7 +246,6 @@ fn read_dir() -> std::io::Result<Vec<PathBuf>> {
 }
 
 fn read_config_file() -> Result<ConfigFile> {
-
     let config: ConfigFile = toml::from_slice(&std::fs::read("config.toml")?)?;
 
     Ok(config)
@@ -301,7 +295,10 @@ struct BlogTemplate {
     markdown: String,
 }
 
-async fn blog_render(Path(mut md_path): Path<std::path::PathBuf>, State(state): State<Arc<AppState>>) -> HtmlTemplate {
+async fn blog_render(
+    Path(mut md_path): Path<std::path::PathBuf>,
+    State(state): State<Arc<AppState>>,
+) -> HtmlTemplate {
     // XXX: check if this actually could be possible
     if md_path.is_absolute() {
         return Err(HtmlError::Internal);
@@ -331,7 +328,7 @@ async fn blog_render_index(State(state): State<Arc<AppState>>) -> HtmlTemplate {
 #[tokio::main]
 async fn main() -> Result<()> {
     dotenvy::dotenv()?;
-    
+
     let cfg = read_config_file()?;
 
     // let level = env::var("WEBSITE_LOG_LEVEL")
@@ -345,15 +342,12 @@ async fn main() -> Result<()> {
     tracing::subscriber::set_global_default(subscriber)?;
     let listen_addr = cfg.general.bind_address.clone();
 
-
     let state = init_state(cfg.website.motd)?;
     let config = init_config(cfg.general)?;
 
     let app = Router::new()
         .route("/", get(root))
         .route("/about", get(about))
-        .route("/art", get(art))
-        .route("/car", get(car))
         .route("/contact", get(contact))
         .route("/robots.txt", get(robots))
         .route("/i/am/very/smart", get(idiot))
@@ -374,7 +368,6 @@ async fn main() -> Result<()> {
         .route("/jail", get(jail))
         .layer(host::HostCheckLayer::new(state.clone(), config.clone()))
         .with_state(state);
-
 
     let listener = tokio::net::TcpListener::bind(listen_addr).await?;
 

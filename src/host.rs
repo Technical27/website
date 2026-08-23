@@ -1,7 +1,9 @@
+use std::collections::HashMap;
 use std::net::{IpAddr, SocketAddr};
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, RwLock};
 use std::task::{Context, Poll};
+use std::time::{Duration, Instant};
 
 use axum::extract::ConnectInfo;
 use pin_project::pin_project;
@@ -69,19 +71,28 @@ where
     }
 }
 
+type TrackedHosts = Arc<RwLock<HashMap<IpAddr, (u8, Instant)>>>;
+
 #[derive(Clone)]
 pub struct HostCheck<S> {
     state: Arc<AppState>,
+    tracked_hosts: TrackedHosts,
     config: AppConfig,
     inner: S,
 }
 
 impl<S> HostCheck<S> {
-    pub fn new(inner: S, state: Arc<AppState>, config: AppConfig) -> Self {
+    pub fn new(
+        inner: S,
+        state: Arc<AppState>,
+        config: AppConfig,
+        tracked_hosts: TrackedHosts,
+    ) -> Self {
         Self {
             inner,
             state,
             config,
+            tracked_hosts,
         }
     }
 
@@ -162,9 +173,9 @@ where
                 xff
             } else {
                 warn!(
-                    "unable to parse xff and is configured to be behind a reverse proxy, please check"
+                    "unable to parse xff and is configured to be behind a reverse proxy, please check, denying request"
                 );
-                "0.0.0.0".parse::<IpAddr>().unwrap()
+                return ResponseFuture::new_deny_text();
             }
         } else if let Some(addr) = req
             .extensions()
@@ -174,17 +185,30 @@ where
             trace!("adding source ip from socket connection: {}", addr);
             addr
         } else {
-            warn!("no ip could be extracted from socket, adding all zeros");
-            "0.0.0.0".parse::<IpAddr>().unwrap()
+            warn!("no ip could be extracted from socket, denying request");
+            return ResponseFuture::new_deny_text();
+        };
+
+        // if self.tracked_hosts.get_mut(&addr).is_some() {}
+        let count = {
+            let hosts = self.tracked_hosts.read().unwrap();
+            if let Some((count, time)) = hosts.get(&addr) {
+                if *count > 2 && *time + Duration::from_mins(5) > Instant::now() {
+                    trace!("banned ip: count: {}, ip: {}", count, addr);
+                    return self.do_jail(req);
+                }
+
+                *count
+            } else {
+                0
+            }
         };
 
         // TODO: don't hardcode this
         if !path.starts_with("/static")
             && !path.starts_with("/.well-known/matrix")
             && !path.starts_with("/blog")
-            && path != "/car"
             && path != "/"
-            && path != "/art"
             && path != "/about"
             && path != "/.well-known/discord"
             && path != "/robots.txt"
@@ -193,8 +217,12 @@ where
             && path != "/i/am/very/smart"
         {
             info!("strange path request: {}", path);
+            let mut hosts = self.tracked_hosts.write().unwrap();
+            hosts.insert(addr, (count + 1, Instant::now()));
         } else {
             trace!("path request: {}", path);
+            let mut hosts = self.tracked_hosts.write().unwrap();
+            hosts.insert(addr, (0, Instant::now()));
         }
 
         req.extensions_mut().insert(addr);
@@ -211,11 +239,16 @@ where
 pub struct HostCheckLayer {
     state: Arc<AppState>,
     config: AppConfig,
+    tracked_hosts: TrackedHosts,
 }
 
 impl HostCheckLayer {
     pub fn new(state: Arc<AppState>, config: AppConfig) -> Self {
-        Self { state, config }
+        Self {
+            state,
+            config,
+            tracked_hosts: Arc::new(RwLock::new(HashMap::new())),
+        }
     }
 }
 
@@ -223,6 +256,11 @@ impl<S> Layer<S> for HostCheckLayer {
     type Service = HostCheck<S>;
 
     fn layer(&self, inner: S) -> Self::Service {
-        HostCheck::new(inner, self.state.clone(), self.config.clone())
+        HostCheck::new(
+            inner,
+            self.state.clone(),
+            self.config.clone(),
+            self.tracked_hosts.clone(),
+        )
     }
 }

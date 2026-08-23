@@ -2,14 +2,17 @@
 
 const headingText = "Aamaruvi";
 const subheadingText = "hi. and welcome.";
-const paraText = "i can't be here for too long.\nfind me elsewhere to truly know me.\nthis interface may\rchange and reconfigure at only my will.\nthe hyperlinks are all\ri can give you right now.\nmore to come when i am able.";
+// const paraText = "i can't be here for too long.\nfind me elsewhere to truly know me.\nthis interface may\rchange and reconfigure at only my will.\nthe hyperlinks are all\ri can give you right now.\nmore to come when i am able.";
+const paraText = "the cool we lost from the early internet in the modern day.\ralso my personal website.";
+const blogText = "aamaruvi@system.main.server:~$ tree /blog";
 
 const h1 = document.getElementById("title");
 const h2 = document.getElementById("subtitle");
 const para = document.getElementById("para");
+const blogTitle = document.getElementById("blog-cmd");
 
 const links = [["GOTO", document.getElementById("link1")], ["JMP", document.getElementById("link2")],
-["window.location.href =", document.getElementById("link3")], ["wget", document.getElementById("link4")], ["curl", document.getElementById("link5")]];
+["MAIN ", document.getElementById("link3")], ["automotive", document.getElementById("link4")], ["artworks", document.getElementById("link5")]];
 
 const list = document.getElementById("list-float");
 const local = luxon.DateTime.now();
@@ -60,13 +63,15 @@ const decText = (el, text, idx) => {
   let b = [];
   for (let i = 0; i < text.length; i++) {
     if (text.charAt(i) == '\r') {
-      if (window.innerWidth < 520) {
+      if (window.innerWidth < 720) {
         b.push('\n');
       } else {
         b.push(' ');
       }
     } else if (text.charAt(i) == '\n') {
       b.push('\n');
+    } else if (text.charAt(i) == ' ') {
+      b.push(' ');
     } else if (i < idx) {
       b.push(text.charAt(i));
     } else {
@@ -79,12 +84,14 @@ const decText = (el, text, idx) => {
 
 let dt = 1;
 let done = false;
+let jdone = false;
 const decLoop = () => {
   if (dt < paraText.length + 32) {
     setTimeout(() => {
       decText(h1, headingText, dt);
       decText(h2, subheadingText, dt);
       decText(para, paraText, dt);
+      decText(blogTitle, blogText, dt);
       for (const [text, el] of links) {
         decText(el, text, dt);
       }
@@ -107,12 +114,17 @@ const decLoop = () => {
     setTimeout(() => {
       para.innerText = para.innerText.substring(0, para.innerText.length - 1);
       para.innerHTML += "<a href=\"/jail\">.</a>";
-    }, Math.random() * 3000);
+      jdone = true;
+    }, 5000 + (Math.random() * 5000));
   }
 };
 
 window.addEventListener("resize", () => {
   if (done) decText(para, paraText, dt);
+  if (jdone) {
+    para.innerText = para.innerText.substring(0, para.innerText.length - 1);
+    para.innerHTML += "<a href=\"/jail\">.</a>";
+  }
 })
 
 decLoop();
