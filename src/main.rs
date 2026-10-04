@@ -12,7 +12,6 @@ use http::{HeaderValue, StatusCode, header};
 use serde_json::{Value, json};
 use tower_http::{services::ServeDir, set_header::SetResponseHeaderLayer};
 
-use std::env;
 use std::net::{IpAddr, SocketAddr};
 use std::path::PathBuf;
 use std::str::FromStr;
@@ -24,7 +23,7 @@ use askama::Template;
 
 use rand::prelude::*;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 
 use tracing::{Level, error, trace, warn};
 use tracing_subscriber::FmtSubscriber;

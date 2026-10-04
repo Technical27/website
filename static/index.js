@@ -12,7 +12,7 @@ const para = document.getElementById("para");
 const blogTitle = document.getElementById("blog-cmd");
 
 const links = [["GOTO", document.getElementById("link1")], ["JMP", document.getElementById("link2")],
-["MAIN ", document.getElementById("link3")], ["automotive", document.getElementById("link4")], ["artworks", document.getElementById("link5")]];
+["MAIN ", document.getElementById("link3")], ["tech", document.getElementById("link4")], ["automotive", document.getElementById("link5")], ["artworks", document.getElementById("link6")]];
 
 const list = document.getElementById("list-float");
 const local = luxon.DateTime.now();
