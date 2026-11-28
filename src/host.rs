@@ -152,13 +152,13 @@ where
 
         // nice try but this isn't wordpress
         let lpath = path.to_ascii_lowercase();
-        if lpath.starts_with("/wp") || lpath.ends_with(".php") {
+        if lpath.starts_with("/wp") || lpath.ends_with(".php") || lpath.contains("wp-includes") {
             trace!("jail hit for wordpress requests path {}", path);
             return self.do_jail(req);
         }
 
         // generic paths
-        if path.starts_with("/cgi-bin") || path.starts_with("/upload") {
+        if path.starts_with("/cgi-bin") || path.starts_with("/upload") || path.starts_with("/admin") || path.starts_with("/.git") {
             trace!("jail hit for common path {}", path);
             return self.do_jail(req);
         }
@@ -194,7 +194,7 @@ where
             let hosts = self.tracked_hosts.read().unwrap();
             if let Some((count, time)) = hosts.get(&addr) {
                 if *count > 2 && *time + Duration::from_mins(5) > Instant::now() {
-                    trace!("banned ip: count: {}, ip: {}", count, addr);
+                    info!("banned ip: count: {}, ip: {}", count, addr);
                     return self.do_jail(req);
                 }
 
@@ -216,7 +216,7 @@ where
             && path != "/contact"
             && path != "/i/am/very/smart"
         {
-            info!("strange path request: {}", path);
+            info!("strange path request: {} from {}", path, addr);
             let mut hosts = self.tracked_hosts.write().unwrap();
             hosts.insert(addr, (count + 1, Instant::now()));
         } else {

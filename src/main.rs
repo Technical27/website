@@ -101,10 +101,6 @@ impl AppState {
     }
 
     pub fn get_motd(&self) -> Option<String> {
-        // match MOTD.iter().choose(&mut rand::rng()) {
-        //     Some(m) => Ok(m),
-        //     None => Err(HtmlError::Template),
-        // }
         self.motd.iter().choose(&mut rand::rng()).map(|x| x.clone())
     }
 }
@@ -135,22 +131,14 @@ struct ContactTemplate {
 }
 
 fn motd(state: Arc<AppState>) -> Result<String, HtmlError> {
-    // match MOTD.iter().choose(&mut rand::rng()) {
-    //     Some(m) => Ok(m),
-    //     None => Err(HtmlError::Template),
-    // }
-    //
     state.get_motd().ok_or(HtmlError::Internal)
-    // match state.get_motd() {
-    //     Some(m) => Ok(m),
-    //     None => Err(HtmlError::Internal),
-    // }
 }
 
 enum HtmlError {
-    Template,
+    Template(askama::Error),
     Internal,
     File(std::io::Error),
+    Parse(ferromark::ParseError),
 }
 
 impl IntoResponse for HtmlError {
@@ -161,21 +149,35 @@ impl IntoResponse for HtmlError {
                 format!("this one broke bad"),
             )
                 .into_response(),
-            Self::Template => (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                format!("look idk how the rendering broke"),
-            )
-                .into_response(),
+            Self::Template(e) => {
+                error!("askama template error: {}", e);
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    format!("look idk how the rendering broke"),
+                )
+                    .into_response()
+            }
             Self::File(e) => match e.kind() {
                 std::io::ErrorKind::NotFound => {
                     (StatusCode::NOT_FOUND, format!("can't find that boss")).into_response()
                 }
-                _ => (
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    format!("look idk how the file broke"),
-                )
-                    .into_response(),
+                _ => {
+                    error!("io error: {}", e);
+                    (
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        format!("look idk how the file broke"),
+                    )
+                        .into_response()
+                }
             },
+            Self::Parse(e) => {
+                error!("markdown parse error: {}", e);
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    format!("the cat clawed the webpage document :("),
+                )
+                    .into_response()
+            }
         }
     }
 }
@@ -183,7 +185,7 @@ impl IntoResponse for HtmlError {
 type HtmlTemplate = Result<Html<String>, HtmlError>;
 
 fn render_template(template: &impl Template) -> HtmlTemplate {
-    template.render().map(Html).map_err(|_| HtmlError::Template)
+    template.render().map(Html).map_err(HtmlError::Template)
 }
 
 async fn root(src: Extension<IpAddr>, State(state): State<Arc<AppState>>) -> HtmlTemplate {
@@ -303,7 +305,6 @@ async fn blog_render(
         return Err(HtmlError::Internal);
     }
 
-    // println!("path: {:?}", md_path);
     if md_path.has_trailing_sep() {
         md_path.push("index.md");
     } else {
@@ -316,7 +317,7 @@ async fn blog_render(
 
     render_template(&BlogTemplate {
         motd: motd(state)?,
-        markdown: ferromark::to_html(&md_file),
+        markdown: ferromark::to_html(&md_file).map_err(HtmlError::Parse)?,
     })
 }
 
