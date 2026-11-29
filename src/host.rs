@@ -10,7 +10,8 @@ use pin_project::pin_project;
 
 use axum::body::Body;
 
-use http::{HeaderValue, Request, Response, header};
+use http::header::{HOST, USER_AGENT};
+use http::{HeaderValue, Request, Response};
 
 use tower::{Layer, Service};
 
@@ -41,6 +42,12 @@ impl<F> ResponseFuture<F> {
     pub fn new_deny_file<P: AsRef<Path>>(path: P, req: Request<Body>) -> Self {
         Self {
             inner: Kind::Jail(JailFuture::new_deny_file(path, req)),
+        }
+    }
+
+    pub fn new_deny_infinite() -> Self {
+        Self {
+            inner: Kind::Jail(JailFuture::new_deny_infinite()),
         }
     }
 
@@ -108,6 +115,216 @@ impl<S> HostCheck<S> {
     }
 }
 
+pub static USER_AGENT_DENYLIST: &'static [&'static str] = &[
+  "AGI Agent",
+  "AI2Bot",
+  "AI2Bot-DeepResearchEval",
+  "AIWebIndex",
+  "AddSearchBot",
+  "AgentDataBot",
+  "AgentTimes",
+  "Ai2Bot-Dolma",
+  "AmazonBuyForMe",
+  "Amazonbot",
+  "Amzn-SearchBot",
+  "Amzn-User",
+  "Andibot",
+  "Anomura",
+  "ApifyBot",
+  "ApifyWebsiteContentCrawler",
+  "Applebot",
+  "Applebot-Extended",
+  "Aranet-SearchBot",
+  "Awario",
+  "AzureAI-SearchBot",
+  "BixelBot",
+  "Bravebot",
+  "Brightbot",
+  "Brightbot 1.0",
+  "BuddyBot",
+  "Bytespider",
+  "CCBot",
+  "CartAI Agentic Commerce",
+  "Channel3Bot",
+  "ChatGLM-Spider",
+  "ChatGPT Agent",
+  "ChatGPT-User",
+  "Claude-Code",
+  "Claude-SearchBot",
+  "Claude-User",
+  "Claude-Web",
+  "ClaudeBot",
+  "CledaraBot",
+  "CloudVertexBot",
+  "Cloudflare-AutoRAG",
+  "CloudflareBrowserRenderingCrawler",
+  "Code",
+  "Codex",
+  "Cotoyogi",
+  "CragCrawler",
+  "Crawl4AI",
+  "Crawlspace",
+  "Cursor",
+  "Datenbank Crawler",
+  "DeepSeekBot",
+  "Devin",
+  "Diffbot",
+  "Diffbot-User",
+  "Dot",
+  "DoubaoBot",
+  "DuckAssistBot",
+  "ERNIEBot",
+  "Echobot Bot",
+  "EchoboxBot",
+  "ElevenlabsBot",
+  "ElevenlabsCrawler",
+  "ExaBot",
+  "ExaSearchBot",
+  "ExaUser",
+  "FacebookBot",
+  "Factset_spyderbot",
+  "FirecrawlAgent",
+  "FriendlyCrawler",
+  "GPTBot",
+  "GeistHaus-PageFetcher",
+  "Gemini-Deep-Research",
+  "Google-Agent",
+  "Google-CloudVertexBot",
+  "Google-Extended",
+  "Google-Firebase",
+  "Google-Gemini-CLI",
+  "Google-NotebookLM",
+  "GoogleAgent-Mariner",
+  "GoogleAgent-URLContext",
+  "GoogleOther",
+  "GoogleOther-Image",
+  "GoogleOther-Video",
+  "Grok",
+  "Grok Bot",
+  "GrokAppAndroid",
+  "GrokBot",
+  "HarkBot",
+  "HenkBot",
+  "Hunyuan",
+  "HySpider",
+  "ICC-Crawler",
+  "ISSCyberRiskCrawler",
+  "ImagesiftBot",
+  "Instinct",
+  "Kangaroo Bot",
+  "KeenableBot",
+  "Kimi-Agent",
+  "Kimi-SearchBot",
+  "Kimi-User",
+  "KimiBot",
+  "KlaviyoAIBot",
+  "KunatoCrawler",
+  "LAIONDownloader",
+  "LCC",
+  "Lightpanda",
+  "LinerBot",
+  "Linguee Bot",
+  "LinkupBot",
+  "Manus-User",
+  "Meta-ExternalAgent",
+  "Meta-ExternalFetcher",
+  "MistralAI-Index",
+  "MistralAI-Training",
+  "MistralAI-User",
+  "MistralAI-User/1.0",
+  "MistralBot",
+  "MoonshotBot",
+  "Mozilla-Tabstack",
+  "Muse",
+  "MyCentralAIScraperBot",
+  "NagetBot",
+  "NotebookLM",
+  "NovaAct",
+  "OAI-AdsBot",
+  "OAI-SearchBot",
+  "OpenAI",
+  "Operator",
+  "PanguBot",
+  "Panscient",
+  "Payhawk Invoice Fetching Agent",
+  "Perplexity-User",
+  "PerplexityBot",
+  "PetalBot",
+  "PhindBot",
+  "Poggio-Citations",
+  "Poseidon Research Crawler",
+  "QualifiedBot",
+  "Querit-SearchBot",
+  "QueritBot",
+  "QuillBot",
+  "QwenBot",
+  "Reflectionbot",
+  "SBIntuitionsBot",
+  "Scrapy",
+  "SemrushBot-OCOB",
+  "SemrushBot-SWA",
+  "Shap-User",
+  "ShapBot",
+  "Sidetrade indexer bot",
+  "Spider",
+  "TavilyBot",
+  "Terra Cotta",
+  "TerraCotta",
+  "Thinkbot",
+  "TikTokSpider",
+  "Timpibot",
+  "TongyiBot",
+  "Trae",
+  "TwinAgent",
+  "UseAI",
+  "VelenPublicWebCrawler",
+  "WARDBot",
+  "WRTNBot",
+  "Webzio-Extended",
+  "YaK",
+  "YandexAdditional",
+  "YandexAdditionalBot",
+  "YiBot",
+  "YiyanBot",
+  "YouBot",
+  "ZanistaBot",
+  "__usage_ai-training",
+  "aiHitBot",
+  "amazon-QBusiness",
+  "amazon-kendra",
+  "anthropic-ai",
+  "atlassian-bot",
+  "bedrockbot",
+  "bigsur.ai",
+  "cohere-ai",
+  "cohere-training-data-crawler",
+  "facebookexternalhit",
+  "iAskBot",
+  "iaskspider",
+  "iaskspider/2.0",
+  "imageSpider",
+  "img2dataset",
+  "kagi-fetcher",
+  "laion-huggingface-processor",
+  "meta-externalagent",
+  "meta-externalfetcher",
+  "meta-webindexer",
+  "nbot",
+  "netEstate Imprint Crawler",
+  "newsai",
+  "omgili",
+  "omgilibot",
+  "opencode",
+  "panscient.com",
+  "qodercli",
+  "quillbot.com",
+  "recraft-image-dataset",
+  "web-image-collection-research",
+  "webzio-extended",
+  "wpbot",
+  "xAI-Grok"
+];
+
 impl<S> Service<Request<Body>> for HostCheck<S>
 where
     S: Service<Request<Body>, Response = Response<Body>>,
@@ -119,6 +336,27 @@ where
     fn call(&mut self, mut req: Request<Body>) -> Self::Future {
         let headers = req.headers();
         let path = req.uri().path();
+        let user_agent = headers
+            .get(USER_AGENT)
+            .and_then(|x| x.to_str().ok())
+            .unwrap_or("!! WEBSITE-UNK-AGENT !!");
+        let host = headers
+            .get(HOST)
+            .and_then(|x| x.to_str().ok())
+            .unwrap_or("!! WEBSITE-UNK-HOST !!");
+
+        // checks for normal bot/crawlers, skip if its intended for crawlers to see
+        if path != "/robots.txt" && !path.starts_with("/.well-known") {
+            if USER_AGENT_DENYLIST.contains(&user_agent) {
+                trace!("denying banned user-agent: {}", user_agent);
+                return ResponseFuture::new_deny_infinite();
+            }
+
+            if host != self.config.host {
+                trace!("jail hit for path {}, host {}", path, host);
+                return self.do_jail(req);
+            }
+        }
 
         // just junk random images or various things with 418
         if path == "/favicon.ico" {
@@ -130,18 +368,6 @@ where
         if path.ends_with(".env") || path.starts_with("/.env") {
             trace!("denying plaintext file {}", path);
             return ResponseFuture::new_deny_text();
-        }
-
-        if let Some(host) = headers.get(header::HOST) {
-            let host = host.to_str().unwrap_or_default();
-
-            if host != self.config.host {
-                // skip over well-known and robots.txt because bots are supposed to read this one
-                if !path.starts_with("/.well-known") && path != "/robots.txt" {
-                    trace!("jail hit for path {}, host {}", path, host);
-                    return self.do_jail(req);
-                }
-            }
         }
 
         // junk or weird paths to get around bad filtering (ironic being said here)
@@ -158,7 +384,11 @@ where
         }
 
         // generic paths
-        if path.starts_with("/cgi-bin") || path.starts_with("/upload") || path.starts_with("/admin") || path.starts_with("/.git") {
+        if path.starts_with("/cgi-bin")
+            || path.starts_with("/upload")
+            || path.starts_with("/admin")
+            || path.starts_with("/.git")
+        {
             trace!("jail hit for common path {}", path);
             return self.do_jail(req);
         }
@@ -194,7 +424,10 @@ where
             let hosts = self.tracked_hosts.read().unwrap();
             if let Some((count, time)) = hosts.get(&addr) {
                 if *count > 2 && *time + Duration::from_mins(5) > Instant::now() {
-                    info!("banned ip: count: {}, ip: {}", count, addr);
+                    trace!(
+                        "banned ip: count: {}, ip: {}, user-agent: {}",
+                        count, addr, user_agent
+                    );
                     return self.do_jail(req);
                 }
 
@@ -216,7 +449,10 @@ where
             && path != "/contact"
             && path != "/i/am/very/smart"
         {
-            info!("strange path request: {} from {}", path, addr);
+            info!(
+                "strange path request: {}, ip: {}, user-agent: {}",
+                path, addr, user_agent
+            );
             let mut hosts = self.tracked_hosts.write().unwrap();
             hosts.insert(addr, (count + 1, Instant::now()));
         } else {
