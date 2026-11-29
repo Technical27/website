@@ -102,7 +102,7 @@ impl AppState {
     }
 
     pub fn get_motd(&self) -> Option<String> {
-        self.motd.iter().choose(&mut rand::rng()).map(|x| x.clone())
+        self.motd.iter().choose(&mut rand::rng()).cloned()
     }
 }
 
@@ -147,26 +147,26 @@ impl IntoResponse for HtmlError {
         match self {
             Self::Internal => (
                 StatusCode::INTERNAL_SERVER_ERROR,
-                format!("this one broke bad"),
+                "this one broke bad",
             )
                 .into_response(),
             Self::Template(e) => {
                 error!("askama template error: {}", e);
                 (
                     StatusCode::INTERNAL_SERVER_ERROR,
-                    format!("look idk how the rendering broke"),
+                    "look idk how the rendering broke",
                 )
                     .into_response()
             }
             Self::File(e) => match e.kind() {
                 std::io::ErrorKind::NotFound => {
-                    (StatusCode::NOT_FOUND, format!("can't find that boss")).into_response()
+                    (StatusCode::NOT_FOUND, "can't find that boss").into_response()
                 }
                 _ => {
                     error!("io error: {}", e);
                     (
                         StatusCode::INTERNAL_SERVER_ERROR,
-                        format!("look idk how the file broke"),
+                        "look idk how the file broke",
                     )
                         .into_response()
                 }
@@ -175,7 +175,7 @@ impl IntoResponse for HtmlError {
                 error!("markdown parse error: {}", e);
                 (
                     StatusCode::INTERNAL_SERVER_ERROR,
-                    format!("the cat clawed the webpage document :("),
+                    "the cat clawed the webpage document :(",
                 )
                     .into_response()
             }

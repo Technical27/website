@@ -1,9 +1,8 @@
+use futures::stream::Stream;
 use std::convert::Infallible;
 use std::path::Path;
 use std::task::{Context as Cx, Poll};
-use futures::stream::Stream;
 
-use axum::body::Bytes;
 use pin_project::pin_project;
 
 use axum::{body::Body, response::IntoResponse};
@@ -41,7 +40,9 @@ impl JailFuture {
     }
 
     pub fn new_deny_infinite() -> Self {
-        Self { inner: Kind::DenyInfinite }
+        Self {
+            inner: Kind::DenyInfinite,
+        }
     }
 
     pub fn new_deny() -> Self {
@@ -52,13 +53,13 @@ impl JailFuture {
 #[pin_project]
 struct InfinteStream {
     #[pin]
-    timer: tokio::time::Interval
+    timer: tokio::time::Interval,
 }
 
 impl InfinteStream {
     pub fn new() -> Self {
         Self {
-            timer: tokio::time::interval(std::time::Duration::from_millis(8))
+            timer: tokio::time::interval(std::time::Duration::from_millis(8)),
         }
     }
 }
@@ -68,14 +69,9 @@ impl Stream for InfinteStream {
 
     fn poll_next(self: std::pin::Pin<&mut Self>, cx: &mut Cx<'_>) -> Poll<Option<Self::Item>> {
         match self.project().timer.poll_tick(cx) {
-            Poll::Ready(_) =>  {
-                Poll::Ready(Some(Ok(include_bytes!("bee.txt"))))
-            },
-            Poll::Pending => {
-                Poll::Pending
-            }
+            Poll::Ready(_) => Poll::Ready(Some(Ok(include_bytes!("bee.txt")))),
+            Poll::Pending => Poll::Pending,
         }
-
     }
 }
 
@@ -125,13 +121,19 @@ impl Future for JailFuture {
                     .body("I'm a Teapot!".into())
                     .expect("hard coded http response fail");
                 Poll::Ready(Ok(res))
-            },
+            }
             KindProj::DenyInfinite => {
                 let mut res = Response::builder();
                 let headers = res.headers_mut().unwrap();
-                headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("text/plain; charset=utf-8"));
+                headers.insert(
+                    header::CONTENT_TYPE,
+                    HeaderValue::from_static("text/plain; charset=utf-8"),
+                );
 
-                let res = res.status(StatusCode::OK).body(Body::from_stream(InfinteStream::new())).unwrap();
+                let res = res
+                    .status(StatusCode::OK)
+                    .body(Body::from_stream(InfinteStream::new()))
+                    .unwrap();
 
                 Poll::Ready(Ok(res))
             }
