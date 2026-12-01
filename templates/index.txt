@@ -1,0 +1,18 @@
+Aamaruvi
+
+hi. and welcome.
+the cool we lost from the early internet in the modern day.
+also my personal website.
+
+!!!!! NOTICE: THIS SYSTEM SOFTWARE IS FULLY COMPATABILE WITH YOUR CLIENT !!!!!!
+!!!!!!!!!! AN UPDATE WILL BE ISSUED ACCORDING TO THE ADMIN CONTRACT !!!!!!!!!!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!! TERMINAL ACCESS LIMITED !!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+aamaruvi@system.main.server:~$ tree /
+/
+├──/about
+├──/contact
+└──/blog
+   ├──/blog/tech
+   ├──/blog/car
+   └──/blog/car

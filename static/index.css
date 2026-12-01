@@ -66,7 +66,8 @@ ul {
 
 body {
   font-family: "JetBrains Mono", "Fira Code", Monaco, Consolas, "Ubuntu Mono", monospace;
-  color: #db6f1c;
+  /* color: #db6f1c; */
+  color: #ff8e21;
   background-color: #1b1c1b;
   text-rendering: optimizeLegibility;
   font-variant-ligatures: contextual;

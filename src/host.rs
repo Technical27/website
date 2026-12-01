@@ -5,6 +5,7 @@ use std::sync::{Arc, RwLock};
 use std::task::{Context, Poll};
 use std::time::{Duration, Instant};
 
+use axum::Extension;
 use axum::extract::ConnectInfo;
 use pin_project::pin_project;
 
@@ -378,7 +379,7 @@ where
 
         // nice try but this isn't wordpress
         let lpath = path.to_ascii_lowercase();
-        if lpath.starts_with("/wp") || lpath.ends_with(".php") || lpath.contains("wp-includes") {
+        if lpath.starts_with("/wp") || lpath.ends_with(".php") || lpath.contains("wp-includes") || lpath.starts_with("/wordpress") {
             trace!("jail hit for wordpress requests path {}", path);
             return self.do_jail(req);
         }
@@ -388,6 +389,8 @@ where
             || path.starts_with("/upload")
             || path.starts_with("/admin")
             || path.starts_with("/.git")
+            || path.starts_with("/.svn")
+            || path.starts_with("/.aws")
         {
             trace!("jail hit for common path {}", path);
             return self.do_jail(req);
