@@ -439,11 +439,10 @@ where
 
         // TODO: don't hardcode this
         if !path.starts_with("/static")
-            && !path.starts_with("/.well-known/matrix")
+            && !path.starts_with("/.well-known")
             && !path.starts_with("/blog")
             && path != "/"
             && path != "/about"
-            && path != "/.well-known/discord"
             && path != "/robots.txt"
             && path != "/jail"
             && path != "/contact"
