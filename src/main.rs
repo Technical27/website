@@ -8,7 +8,6 @@ use axum::response::{IntoResponse, Response};
 use axum::{Extension, Router, response::Html, routing::get};
 
 use axum::Json;
-use http::header::USER_AGENT;
 use http::{HeaderMap, HeaderValue, StatusCode, header};
 use serde_json::{Value, json};
 use tower_http::timeout::ResponseBodyDeadlineLayer;
@@ -18,7 +17,7 @@ use std::net::{IpAddr, SocketAddr};
 use std::path::PathBuf;
 use std::str::FromStr;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, LazyLock};
+use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use askama::Template;
@@ -146,11 +145,9 @@ enum HtmlError {
 impl IntoResponse for HtmlError {
     fn into_response(self) -> Response {
         match self {
-            Self::Internal => (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "this one broke bad",
-            )
-                .into_response(),
+            Self::Internal => {
+                (StatusCode::INTERNAL_SERVER_ERROR, "this one broke bad").into_response()
+            }
             Self::Template(e) => {
                 error!("askama template error: {}", e);
                 (
@@ -188,14 +185,14 @@ type HtmlTemplate = Result<Html<String>, HtmlError>;
 
 enum RootDocument {
     Html(Html<String>),
-    Plain(&'static str)
+    Plain(&'static str),
 }
 
 impl IntoResponse for RootDocument {
     fn into_response(self) -> Response {
         match self {
             Self::Html(h) => h.into_response(),
-            Self::Plain(p) => p.into_response()
+            Self::Plain(p) => p.into_response(),
         }
     }
 }
@@ -204,13 +201,18 @@ fn render_template(template: &impl Template) -> HtmlTemplate {
     template.render().map(Html).map_err(HtmlError::Template)
 }
 
-async fn root(src: Extension<IpAddr>, headers: HeaderMap, State(state): State<Arc<AppState>>) -> Result<RootDocument, HtmlError> {
-    let ua = headers.get(USER_AGENT)
-            .and_then(|x| x.to_str().ok())
-            .unwrap_or("!! WEBSITE-UNK-AGENT !!");
+async fn root(
+    src: Extension<IpAddr>,
+    headers: HeaderMap,
+    State(state): State<Arc<AppState>>,
+) -> Result<RootDocument, HtmlError> {
+    let ua = headers
+        .get(header::USER_AGENT)
+        .and_then(|x| x.to_str().ok())
+        .unwrap_or("!! WEBSITE-UNK-AGENT !!");
 
-    if ua.starts_with("curl") || ua.starts_with("Wget") {
-        return Ok(RootDocument::Plain(include_str!("../templates/index.txt")))
+    if ua.starts_with("curl") {
+        return Ok(RootDocument::Plain(include_str!("../templates/index.txt")));
     }
 
     let mut msgs = Vec::new();
@@ -226,12 +228,10 @@ async fn root(src: Extension<IpAddr>, headers: HeaderMap, State(state): State<Ar
         chrono::Local::now().format("%Y-%m-%dT%H:%M:%S%:z")
     ));
 
-    Ok(RootDocument::Html(
-        render_template(&RootTemplate {
-            title: motd(state)?,
-            messages: msgs,
-        })?
-    ))
+    Ok(RootDocument::Html(render_template(&RootTemplate {
+        title: motd(state)?,
+        messages: msgs,
+    })?))
 }
 
 async fn about(State(state): State<Arc<AppState>>) -> HtmlTemplate {

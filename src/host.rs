@@ -5,7 +5,6 @@ use std::sync::{Arc, RwLock};
 use std::task::{Context, Poll};
 use std::time::{Duration, Instant};
 
-use axum::Extension;
 use axum::extract::ConnectInfo;
 use pin_project::pin_project;
 
@@ -360,8 +359,8 @@ where
         }
 
         // just junk random images or various things with 418
-        if path == "/favicon.ico" {
-            trace!("favicon.ico, discarding");
+        if path == "/favicon.ico" || path == "/llms.txt" || path == "/ai.txt" {
+            trace!("junk documents, discarding");
             return ResponseFuture::new_deny();
         }
 
@@ -379,7 +378,11 @@ where
 
         // nice try but this isn't wordpress
         let lpath = path.to_ascii_lowercase();
-        if lpath.starts_with("/wp") || lpath.ends_with(".php") || lpath.contains("wp-includes") || lpath.starts_with("/wordpress") {
+        if lpath.starts_with("/wp")
+            || lpath.ends_with(".php")
+            || lpath.contains("wp-includes")
+            || lpath.starts_with("/wordpress")
+        {
             trace!("jail hit for wordpress requests path {}", path);
             return self.do_jail(req);
         }
